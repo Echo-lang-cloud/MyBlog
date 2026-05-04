@@ -1,8 +1,34 @@
 <template>
   <div v-if="user" class="me-page">
     <section class="me-profile border-bottom pb-4">
-      <div class="d-flex flex-column flex-sm-row align-items-start gap-3">
-        <div class="me-avatar-lg" aria-hidden="true">{{ initials }}</div>
+      <div class="me-profile-row d-flex flex-column flex-sm-row align-items-start gap-3">
+        <div class="d-flex flex-column align-items-center align-items-sm-start gap-2 flex-shrink-0">
+          <img
+            v-if="avatarDisplayUrl && !avatarImgBroken"
+            :src="avatarDisplayUrl"
+            alt=""
+            class="me-avatar-lg me-avatar-lg--photo"
+            width="72"
+            height="72"
+            decoding="async"
+            @error="avatarImgBroken = true"
+          />
+          <div v-else class="me-avatar-lg" aria-hidden="true">{{ initials }}</div>
+          <div class="d-flex flex-column align-items-stretch gap-1 w-100" style="max-width: 12rem">
+            <label class="btn btn-outline-secondary btn-sm mb-0" style="cursor: pointer">
+              <span v-if="avatarUploading">上传中…</span>
+              <span v-else>更换头像</span>
+              <input
+                type="file"
+                class="d-none"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                :disabled="avatarUploading"
+                @change="onAvatarSelected"
+              />
+            </label>
+            <span class="text-muted" style="font-size: 0.7rem">JPG / PNG / WebP / GIF，≤512KB</span>
+          </div>
+        </div>
         <div class="flex-grow-1 min-w-0">
           <h1 class="me-profile-name">个人中心</h1>
           <p class="me-profile-handle mb-2">{{ user.username }}</p>
@@ -158,11 +184,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import Pagination from '@/components/ui/Pagination.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useToastStore } from '@/stores/toast'
 import { difficultyBadgeClass } from '@/utils/difficulty'
+import { resolveUploadUrl } from '@/utils/resolveUploadUrl'
 
 interface ApiWrap<T> {
   code: number
@@ -183,6 +211,7 @@ interface MeUser {
   email: string
   role: string
   banned: boolean
+  avatarUrl?: string | null
   createdAt: string
 }
 
@@ -205,7 +234,19 @@ interface UserProblemLogDto {
 }
 
 const auth = useAuthStore()
+const toast = useToastStore()
 const user = ref<MeUser | null>(null)
+const avatarUploading = ref(false)
+const avatarImgBroken = ref(false)
+
+const avatarDisplayUrl = computed(() => resolveUploadUrl(user.value?.avatarUrl ?? null))
+
+watch(
+  () => user.value?.avatarUrl,
+  () => {
+    avatarImgBroken.value = false
+  },
+)
 
 const initials = computed(() => {
   const u = user.value?.username?.trim() ?? ''
@@ -249,6 +290,28 @@ function formatDateOnly(s?: string) {
 async function loadUser() {
   const res = await api.get<ApiWrap<MeUser>>('/api/me')
   user.value = res.data.data
+}
+
+async function onAvatarSelected(ev: Event) {
+  const input = ev.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  avatarUploading.value = true
+  try {
+    const fd = new FormData()
+    fd.append('file', file)
+    await api.post<ApiWrap<MeUser>>('/api/me/avatar', fd)
+    await auth.loadMe()
+    await loadUser()
+    toast.pushToast({ type: 'success', title: '头像已更新', message: '导航栏将显示新头像', timeoutMs: 2200 })
+  } catch (e: unknown) {
+    const msg =
+      (e as { response?: { data?: { msg?: string } } })?.response?.data?.msg ?? '上传失败，请检查格式与大小'
+    toast.pushToast({ type: 'error', title: '上传失败', message: msg, timeoutMs: 3500 })
+  } finally {
+    avatarUploading.value = false
+  }
 }
 
 async function loadReadCount() {

@@ -69,6 +69,7 @@ public class SecurityConfig {
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/problems/**").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/templates/**").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/articles/*/comments").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/uploads/**").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/articles/*/comments").authenticated()
                         .anyRequest().authenticated()
                 )

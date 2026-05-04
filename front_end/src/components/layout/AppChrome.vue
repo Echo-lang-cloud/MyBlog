@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { resolveUploadUrl } from '@/utils/resolveUploadUrl'
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -9,6 +10,22 @@ const auth = useAuthStore()
 const isAdmin = computed(() => auth.user?.role === 'ADMIN')
 const isLogin = computed(() => !!auth.token)
 const displayName = computed(() => auth.user?.username ?? '')
+
+const avatarSrc = computed(() => resolveUploadUrl(auth.user?.avatarUrl ?? null))
+const avatarBroken = ref(false)
+
+watch(
+  () => auth.user?.avatarUrl,
+  () => {
+    avatarBroken.value = false
+  },
+)
+
+const initials = computed(() => {
+  const n = displayName.value.trim()
+  if (!n) return '?'
+  return n.length >= 2 ? n.slice(0, 2).toUpperCase() : n.toUpperCase()
+})
 
 /** 个人中心、文章、刷题导航与代码模版列表/详情：主栏加宽（blog-container-me），其余仍为阅读窄栏 */
 const mainContainerClass = computed(() =>
@@ -109,7 +126,28 @@ function logout() {
                 <router-link to="/register" class="btn btn-primary btn-sm">注册</router-link>
               </template>
               <template v-else>
-                <span class="small text-muted text-truncate d-none d-sm-inline" style="max-width: 7rem">{{ displayName }}</span>
+                <router-link
+                  to="/me"
+                  class="blog-nav-user text-decoration-none d-none d-sm-inline-flex align-items-center gap-2 min-w-0"
+                  title="个人中心"
+                >
+                  <span
+                    v-if="!avatarSrc || avatarBroken"
+                    class="blog-nav-avatar blog-nav-avatar--placeholder"
+                    aria-hidden="true"
+                  >{{ initials }}</span>
+                  <img
+                    v-else
+                    :src="avatarSrc"
+                    alt=""
+                    class="blog-nav-avatar"
+                    width="32"
+                    height="32"
+                    decoding="async"
+                    @error="avatarBroken = true"
+                  />
+                  <span class="blog-nav-user__name small text-dark text-truncate">{{ displayName }}</span>
+                </router-link>
                 <button type="button" class="btn btn-outline-secondary btn-sm" @click="logout">退出</button>
               </template>
             </div>

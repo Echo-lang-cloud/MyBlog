@@ -1,151 +1,213 @@
 <template>
   <div>
     <header class="admin-page-head mb-4">
-      <div>
-        <h1 class="admin-page-title">文章管理</h1>
-        <p class="admin-page-desc text-muted small mb-0">发布/下架与维护内容（带分页）</p>
+      <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
+        <div class="min-w-0">
+          <h1 class="admin-page-title">文章管理</h1>
+          <p class="admin-page-desc text-muted small mb-0">
+            在此撰写与编辑正文；查看与管理列表请分别进入「已发布」或「草稿箱」。
+          </p>
+        </div>
+        <nav class="admin-article-hub flex-shrink-0 ms-lg-auto" aria-label="文章列表入口">
+          <span class="admin-article-hub__label">列表</span>
+          <div class="admin-article-hub__rail" role="group">
+            <RouterLink
+              :to="{ name: 'adminArticlePublished' }"
+              class="admin-article-hub__link admin-article-hub__link--published"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M9 12l2 2 4-4" />
+              </svg>
+              已发布
+            </RouterLink>
+            <RouterLink
+              :to="{ name: 'adminArticleDrafts' }"
+              class="admin-article-hub__link admin-article-hub__link--drafts"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+                <polyline points="10 9 9 9 8 9" />
+              </svg>
+              草稿箱
+            </RouterLink>
+          </div>
+        </nav>
       </div>
     </header>
 
-    <div class="admin-panel mb-3">
-      <div>
-        <div class="fw-semibold mb-2">{{ editId ? '编辑文章' : '新增文章' }}</div>
-        <div class="row g-3">
-          <div class="col-12 col-md-6">
-            <!-- 标题 -->
-            <label class="form-label small">标题</label>
-            <input v-model.trim="form.title" class="form-control" placeholder="请输入标题" />
-          </div>
-
-          <!-- 这里要修改，将分类做成固定的几个，做成可以选择的，有下拉框 -->
-          <div class="col-12 col-md-3">
-            <!-- 分类标签 -->
-            <label class="form-label small">分类</label>
-            <input v-model.trim="form.category" class="form-control" placeholder="学习/技巧/校内知识" />
-          </div>
-
-          <div class="col-12 col-md-3">
-            <!-- 子分类标签 -->
-            <label class="form-label small">子分类</label>
-            <input v-model.trim="form.subCategory" class="form-control" placeholder="例如：动态规划" />
-          </div>
-
-          <div class="col-12 col-md-2 d-flex align-items-end">
-            <div class="form-check">
-              <input class="form-check-input" type="checkbox" id="pub" v-model="form.isPublished" />
-              <label class="form-check-label" for="pub">立即发布</label>
-            </div>
-          </div>
-
-          <div class="col-12">
-            <!-- 【新增】Markdown 文件上传 -->
-            <label class="form-label small d-flex justify-content-between">
-              <span>Markdown 内容</span>
-              <span class="text-muted fw-normal" style="font-size: 0.8em">
-                <label class="btn btn-xs btn-outline-secondary py-0 px-2" style="font-size: 0.85rem">
-                  导入 .md 文件
-                  <input
-                    type="file"
-                    accept=".md,.txt"
-                    style="display: none"
-                    @change="handleFileUpload"
-                  />
-                </label>
-              </span>
-            </label>
-
-            <textarea
-              v-model="form.content"
-              class="form-control"
-              rows="10"
-              placeholder="在此输入 Markdown 内容，或点击右上角导入文件..."
-            ></textarea>
-            <div class="form-text text-muted">支持标准 Markdown 语法。导入文件将覆盖当前内容。</div>
-          </div>
-
-          <!-- 【修改】按钮区域：重置改为取消/返回 -->
-          <div class="col-12 d-flex justify-content-end gap-2">
-            <button class="btn btn-outline-secondary" @click="cancelEdit" type="button">
-              {{ editId ? '取消编辑' : '清空表单' }}
-            </button>
-            <button class="btn btn-primary" :disabled="saving" @click="submit">
-              <span v-if="saving">保存中...</span>
-              <span v-else>{{ editId ? '更新文章' : '创建文章' }}</span>
-            </button>
-          </div>
-
-        </div>
+    <div class="admin-panel admin-write-editor mb-3">
+      <div class="admin-write-mode px-3 px-lg-4 py-2">
+        {{ editId ? '编辑文章' : '写文章' }}
       </div>
-    </div>
-
-    <div class="d-flex justify-content-end gap-2 mb-2">
-      <input class="form-control form-control-sm" style="max-width: 260px" v-model.trim="keyword" placeholder="搜索（标题）" />
-      <button class="btn btn-primary btn-sm" :disabled="loading" @click="reload">
-        <span v-if="loading">加载中...</span>
-        <span v-else>查询</span>
-      </button>
-    </div>
-
-    <div class="admin-panel admin-table-shell">
-      <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
-        <thead>
-          <tr>
-            <th>标题</th>
-            <th>分类</th>
-            <th>子分类</th>
-            <th>发布时间</th>
-            <th>热度</th>
-            <th>状态</th>
-            <th class="text-end">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="a in list" :key="a.id">
-            <td class="fw-semibold">{{ a.title }}</td>
-            <td>{{ a.category }}</td>
-            <td class="text-muted">{{ a.subCategory }}</td>
-            <td class="text-muted small">{{ formatDate(a.createdAt) }}</td>
-            <td>{{ a.viewCount }}</td>
-            <td>
-              <span class="badge" :class="a.published ? 'text-bg-success' : 'text-bg-secondary'">
-                {{ a.published ? '已发布' : '草稿' }}
-              </span>
-            </td>
-            <td class="text-end">
-              <div class="btn-group btn-group-sm">
-                <button class="btn btn-outline-secondary" @click="startEdit(a)">编辑</button>
-                <button class="btn btn-outline-danger" @click="remove(a.id)" :disabled="saving && editId === a.id">
-                  删除
+      <div class="row g-0 admin-write-layout">
+        <div class="col-12 col-lg-9 col-xl-9 admin-write-main">
+          <div class="px-3 px-lg-4 pt-3 pt-lg-4">
+            <label class="visually-hidden" for="admin-article-title">文章标题</label>
+            <input
+              id="admin-article-title"
+              v-model.trim="form.title"
+              class="admin-write-title"
+              type="text"
+              placeholder="请输入标题（概括全文）"
+              maxlength="200"
+              autocomplete="off"
+            />
+          </div>
+          <div class="admin-write-toolbar px-3 px-lg-4">
+            <span class="admin-write-toolbar__hint">正文 · 支持 Markdown</span>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <div class="btn-group btn-group-sm admin-write-view-toggle" role="group" aria-label="正文显示方式">
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  :class="{ active: bodyViewMode === 'edit' }"
+                  :aria-pressed="bodyViewMode === 'edit'"
+                  @click="bodyViewMode = 'edit'"
+                >
+                  源码
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  :class="{ active: bodyViewMode === 'preview' }"
+                  :aria-pressed="bodyViewMode === 'preview'"
+                  @click="bodyViewMode = 'preview'"
+                >
+                  预览
                 </button>
               </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+              <label class="btn btn-sm btn-outline-secondary admin-write-toolbar__btn mb-0">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                导入 .md
+                <input type="file" accept=".md,.txt" class="visually-hidden" @change="handleFileUpload" />
+              </label>
+            </div>
+          </div>
+          <div class="px-3 px-lg-4 pb-3 pb-lg-4 flex-grow-1 d-flex flex-column">
+            <label class="visually-hidden" for="admin-article-body">正文 Markdown 源码</label>
+            <textarea
+              v-show="bodyViewMode === 'edit'"
+              id="admin-article-body"
+              v-model="form.content"
+              class="admin-write-textarea flex-grow-1"
+              rows="22"
+              placeholder="在此输入 Markdown，或使用「导入 .md」…"
+            />
+            <div
+              v-show="bodyViewMode === 'preview'"
+              class="admin-write-preview flex-grow-1"
+              role="region"
+              aria-label="正文预览"
+              tabindex="0"
+            >
+              <p v-if="!form.content.trim()" class="text-muted small mb-0 py-5 text-center px-3">
+                暂无正文，请先输入或导入 Markdown。
+              </p>
+              <MarkdownView v-else variant="compact" :content="form.content" />
+            </div>
+            <div class="d-flex flex-wrap justify-content-between gap-2 small text-muted mt-2 mb-0">
+              <span v-if="bodyViewMode === 'edit'">支持公式、代码块等；导入后将默认以预览展示，可随时切回「源码」修改。</span>
+              <span v-else>当前为渲染效果；保存仍以左侧 Markdown 为准，请用「源码」编辑正文。</span>
+              <span class="text-nowrap fw-medium" aria-live="polite">{{ contentStats }}</span>
+            </div>
+          </div>
+        </div>
+        <aside class="col-12 col-lg-3 col-xl-3 admin-write-aside">
+          <div class="admin-write-aside-inner">
+            <div class="admin-write-aside__head">发布设置</div>
+
+            <div class="admin-write-field">
+              <label class="form-label" for="admin-article-category">分类</label>
+              <select id="admin-article-category" v-model="form.category" class="form-select">
+                <option v-for="c in categorySelectOptions" :key="c" :value="c">{{ c }}</option>
+              </select>
+            </div>
+
+            <div class="admin-write-field">
+              <label class="form-label" for="admin-article-sub">子分类</label>
+              <input
+                id="admin-article-sub"
+                v-model.trim="form.subCategory"
+                class="form-control"
+                type="text"
+                placeholder="例如：动态规划"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="admin-write-publish-row">
+              <span class="small fw-semibold text-secondary">可见性</span>
+              <div class="form-check form-switch mb-0">
+                <input id="pub" v-model="form.isPublished" class="form-check-input" type="checkbox" role="switch" />
+                <label class="form-check-label small" for="pub">立即发布</label>
+              </div>
+            </div>
+
+            <div class="admin-write-actions">
+              <button class="btn btn-outline-secondary" type="button" @click="cancelEdit">
+                {{ editId ? '取消编辑' : '清空表单' }}
+              </button>
+              <button class="btn btn-primary" type="button" :disabled="saving" @click="submit">
+                <span v-if="saving">保存中…</span>
+                <span v-else>{{ editId ? '更新文章' : '发布文章' }}</span>
+              </button>
+            </div>
+          </div>
+        </aside>
       </div>
     </div>
-
-    <Pagination :page="page" :page-size="pageSize" :total="total" @pageChange="(p) => (page = p, load())" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import MarkdownView from '@/components/markdown/MarkdownView.vue'
 import { api } from '@/api/client'
-import Pagination from '@/components/ui/Pagination.vue'
 import { useToastStore } from '@/stores/toast'
 
 interface ApiWrap<T> {
   code: number
   msg: string
   data: T
-}
-interface PageResult<T> {
-  items: T[]
-  total: number
-  page: number
-  pageSize: number
 }
 interface ArticleDto {
   id: number
@@ -154,30 +216,22 @@ interface ArticleDto {
   subCategory?: string
   viewCount: number
   createdAt: string
-  published: boolean
-  content?: string // 确保接口定义中包含 content，如果后端列表接口不返回 content，startEdit 需要单独请求详情
-}
-
-interface ArticleCreateRequest {
-  title: string
-  content: string
-  category: string
-  subCategory: string
-  isPublished: boolean
+  published?: boolean
+  /** 部分序列化配置可能输出 isPublished */
+  isPublished?: boolean
+  content?: string
 }
 
 const toast = useToastStore()
+const route = useRoute()
+const router = useRouter()
 
-const loading = ref(false)
 const saving = ref(false)
-
-const keyword = ref('')
-const page = ref(1)
-const pageSize = ref(8)
-const total = ref(0)
-const list = ref<ArticleDto[]>([])
+const bodyViewMode = ref<'edit' | 'preview'>('edit')
 
 const editId = ref<number | null>(null)
+
+const CATEGORY_OPTIONS = ['学习', '技巧', '校内知识'] as const
 
 const form = reactive({
   title: '',
@@ -187,22 +241,23 @@ const form = reactive({
   isPublished: true,
 })
 
-async function load() {
-  loading.value = true
-  try {
-    const res = await api.get<ApiWrap<PageResult<ArticleDto>>>('/api/admin/articles', {
-      params: { page: page.value, pageSize: pageSize.value, keyword: keyword.value || undefined },
-    })
-    list.value = res.data.data.items
-    total.value = res.data.data.total
-  } finally {
-    loading.value = false
-  }
-}
+const categorySelectOptions = computed(() => {
+  const set = new Set<string>([...CATEGORY_OPTIONS])
+  if (form.category && !set.has(form.category)) set.add(form.category)
+  return [...set]
+})
 
-function reload() {
-  page.value = 1
-  load()
+const contentStats = computed(() => {
+  const chars = [...form.content].length
+  const lines = form.content ? form.content.split('\n').length : 0
+  return `共 ${chars} 字 · ${lines} 行`
+})
+
+function clearEditQuery() {
+  if (!('edit' in route.query)) return
+  const q = { ...route.query }
+  delete q.edit
+  router.replace({ path: route.path, query: q })
 }
 
 // 【修改】取消/清空逻辑
@@ -213,6 +268,8 @@ function cancelEdit() {
   form.category = '学习'
   form.subCategory = ''
   form.isPublished = true
+  bodyViewMode.value = 'edit'
+  clearEditQuery()
 }
 
 // 【新增】处理文件上传
@@ -234,13 +291,19 @@ function handleFileUpload(event: Event) {
 
     // 1. 填充内容
     form.content = text
+    bodyViewMode.value = 'preview'
 
     // 2. 如果标题为空，尝试使用文件名作为标题
     if (!form.title) {
       form.title = file.name.replace(/\.(md|txt)$/, '')
     }
 
-    toast.pushToast({ type: 'success', title: '导入成功', message: '文件内容已填充', timeoutMs: 2000 })
+    toast.pushToast({
+      type: 'success',
+      title: '导入成功',
+      message: '已切换为预览模式，可点「源码」继续编辑 Markdown。',
+      timeoutMs: 2800,
+    })
   }
 
   reader.onerror = () => {
@@ -252,23 +315,32 @@ function handleFileUpload(event: Event) {
   target.value = ''
 }
 
-// 【修改】开始编辑：需要获取完整内容
-// 注意：如果列表接口 /api/admin/articles 没有返回 content 字段，这里需要额外请求详情接口
-// 假设列表接口已包含 content，或者你需要在这里调用 getDetail(id)
-async function startEdit(a: ArticleDto) {
-  editId.value = a.id
-  form.title = a.title
-  form.category = a.category
-  form.subCategory = a.subCategory || ''
-  form.isPublished = a.published
+async function startEditById(id: number) {
+  if (!Number.isFinite(id) || id <= 0) return
 
-  // 如果列表数据中没有 content，你需要在这里发起一个 GET 请求获取详情
-  // 例如: const detail = await api.get(`/api/admin/articles/${a.id}`); form.content = detail.data.data.content;
-  // 这里假设 a.content 存在，如果不存在请取消下面注释并实现获取详情的逻辑
-  form.content = a.content || ''
-
-  // 滚动到顶部以便用户看到表单
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  try {
+    const res = await api.get<ApiWrap<ArticleDto>>(`/api/admin/articles/${id}`)
+    const body = res.data
+    if (body.code !== 0 || body.data == null) {
+      throw new Error(body.msg || '接口未返回文章数据')
+    }
+    const d = body.data
+    editId.value = d.id
+    form.title = d.title
+    form.category = d.category
+    form.subCategory = d.subCategory || ''
+    form.isPublished = typeof d.published === 'boolean' ? d.published : Boolean(d.isPublished)
+    form.content = d.content ?? ''
+    bodyViewMode.value = 'edit'
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  } catch (e: any) {
+    toast.pushToast({
+      type: 'error',
+      title: '加载失败',
+      message: e?.message ?? e?.response?.data?.msg ?? '无法获取文章内容',
+      timeoutMs: 3000,
+    })
+  }
 }
 
 async function submit() {
@@ -298,7 +370,6 @@ async function submit() {
       toast.pushToast({ type: 'success', title: '创建成功', message: '文章已创建', timeoutMs: 2000 })
     }
     cancelEdit() // 提交成功后重置表单
-    await load()
   } catch (e: any) {
     toast.pushToast({ type: 'error', title: '保存失败', message: e?.response?.data?.msg ?? '请重试', timeoutMs: 3000 })
   } finally {
@@ -306,24 +377,19 @@ async function submit() {
   }
 }
 
-async function remove(id: number) {
-  if (!confirm('确定删除该文章吗？')) return
-  saving.value = true
-  try {
-    await api.delete(`/api/admin/articles/${id}`)
-    toast.pushToast({ type: 'success', title: '删除成功', message: '已删除该文章', timeoutMs: 2000 })
-    await load()
-  } catch (e: any) {
-    toast.pushToast({ type: 'error', title: '删除失败', message: e?.response?.data?.msg ?? '请重试', timeoutMs: 3000 })
-  } finally {
-    saving.value = false
+function consumePendingEditFromHistory(): number | null {
+  const st = history.state as { pendingEditArticleId?: unknown }
+  const raw = st?.pendingEditArticleId
+  const id = typeof raw === 'number' ? raw : Number(raw)
+  if (!Number.isFinite(id) || id <= 0) return null
+  return id
+}
+
+onMounted(async () => {
+  const pendingId = consumePendingEditFromHistory()
+  if (pendingId != null) {
+    await startEditById(pendingId)
+    await router.replace({ name: 'adminArticles' })
   }
-}
-
-function formatDate(s?: string) {
-  if (!s) return ''
-  return new Date(s).toLocaleDateString()
-}
-
-onMounted(load)
+})
 </script>

@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 /// <reference path="./src/types/markdown-it.d.ts" />
+/// <reference path="./src/types/markdown-it-texmath.d.ts" />
 /// <reference path="./src/types/bootstrap.d.ts" />
 
 import 'vue-router'

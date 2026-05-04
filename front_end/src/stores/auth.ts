@@ -8,6 +8,8 @@ export interface MeUser {
   email: string
   role: string
   banned: boolean
+  /** 后端存储的公开路径，如 /uploads/avatars/1.jpg */
+  avatarUrl?: string | null
   createdAt: string
 }
 

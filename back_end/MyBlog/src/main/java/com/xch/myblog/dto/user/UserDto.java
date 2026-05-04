@@ -8,6 +8,7 @@ public class UserDto {
     private String email;
     private String role;
     private boolean isBanned;
+    private String avatarUrl;
     private LocalDateTime createdAt;
 
     public Long getId() {
@@ -48,6 +49,14 @@ public class UserDto {
 
     public void setBanned(boolean banned) {
         isBanned = banned;
+    }
+
+    public String getAvatarUrl() {
+        return avatarUrl;
+    }
+
+    public void setAvatarUrl(String avatarUrl) {
+        this.avatarUrl = avatarUrl;
     }
 
     public LocalDateTime getCreatedAt() {

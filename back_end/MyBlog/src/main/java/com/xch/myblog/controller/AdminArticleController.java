@@ -29,11 +29,17 @@ public class AdminArticleController {
     public ApiResponse<PageResult<ArticleDto>> listAdmin(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int pageSize,
-            @RequestParam(required = false) String keyword
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Boolean published
     ) {
         Pageable pageable = PageRequest.of(Math.max(0, page - 1), pageSize);
-        Page<ArticleDto> p = articleService.listAdminDto(keyword, pageable);
+        Page<ArticleDto> p = articleService.listAdminDto(keyword, published, pageable);
         return ApiResponse.success(new PageResult<>(p.getContent(), p.getTotalElements(), page, pageSize));
+    }
+
+    @GetMapping("/{id}")
+    public ApiResponse<ArticleDto> getOne(@PathVariable Long id) {
+        return ApiResponse.success(articleService.getAdminDetail(id));
     }
 
     @PostMapping

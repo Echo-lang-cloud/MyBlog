@@ -16,6 +16,7 @@ CREATE TABLE users (
   email VARCHAR(100) NOT NULL UNIQUE,
   role VARCHAR(20) NOT NULL DEFAULT 'USER',
   is_banned TINYINT(1) NOT NULL DEFAULT 0,
+  avatar_url VARCHAR(500),
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -87,13 +88,13 @@ CREATE TABLE article_comments (
 );
 
 -- -------------------- 测试数据：users --------------------
-INSERT INTO users (username, password_hash, email, role, is_banned, created_at) VALUES
-('admin', '$2b$12$VALoEvQ5xXry4BXDNjl3HOL5SlZD7y74HWZepOM/J1r6GfLY9uDQa', 'admin@example.com', 'ADMIN', 0, '2026-04-01 10:00:00'),
-('user1', '$2b$12$XDNKLlEEMLSUhxKh6VAml.IBQ.ZkeB3p5dYrosKQspCIjIVSJBLGW', 'user1@example.com', 'USER', 0, '2026-04-01 10:05:00'),
-('user2', '$2b$12$UKu2aqtCosDRPWAX40KNKeygGD2y.Kq2.LeDYN.Ps8XXoQQLQxO4a', 'user2@example.com', 'USER', 0, '2026-04-01 10:10:00'),
-('user3', '$2b$12$VwxGcV11/0HVo3rUlbRPuuL0SF9t7zA67wrfnZdklHDNLCSsMGaQi', 'user3@example.com', 'USER', 0, '2026-04-01 10:15:00'),
-('user4', '$2b$12$VUTCihU7XXUCBzyaxGm4Kuj0yOWa/jM22kMAPZ5LVIYpoEwyaN33O', 'user4@example.com', 'USER', 1, '2026-04-01 10:20:00'),
-('user5', '$2b$12$Crw.ZYc3UUV1jqr6RGoYBOAevNTr9UWIKv3/RJ/ROydYT.zFc8oU.', 'user5@example.com', 'USER', 0, '2026-04-01 10:25:00');
+INSERT INTO users (username, password_hash, email, role, is_banned, avatar_url, created_at) VALUES
+('admin', '$2b$12$VALoEvQ5xXry4BXDNjl3HOL5SlZD7y74HWZepOM/J1r6GfLY9uDQa', 'admin@example.com', 'ADMIN', 0, null, '2026-04-01 10:00:00'),
+('user1', '$2b$12$XDNKLlEEMLSUhxKh6VAml.IBQ.ZkeB3p5dYrosKQspCIjIVSJBLGW', 'user1@example.com', 'USER', 0, null, '2026-04-01 10:05:00'),
+('user2', '$2b$12$UKu2aqtCosDRPWAX40KNKeygGD2y.Kq2.LeDYN.Ps8XXoQQLQxO4a', 'user2@example.com', 'USER', 0, null, '2026-04-01 10:10:00'),
+('user3', '$2b$12$VwxGcV11/0HVo3rUlbRPuuL0SF9t7zA67wrfnZdklHDNLCSsMGaQi', 'user3@example.com', 'USER', 0, null, '2026-04-01 10:15:00'),
+('user4', '$2b$12$VUTCihU7XXUCBzyaxGm4Kuj0yOWa/jM22kMAPZ5LVIYpoEwyaN33O', 'user4@example.com', 'USER', 1, null, '2026-04-01 10:20:00'),
+('user5', '$2b$12$Crw.ZYc3UUV1jqr6RGoYBOAevNTr9UWIKv3/RJ/ROydYT.zFc8oU.', 'user5@example.com', 'USER', 0, null, '2026-04-01 10:25:00');
 
 -- -------------------- 测试数据：articles --------------------
 -- 注意：content 中包含 \n 用于 Markdown 渲染；无需追求真实排版

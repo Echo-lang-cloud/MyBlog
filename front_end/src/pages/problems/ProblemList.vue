@@ -1,53 +1,90 @@
 <template>
   <div>
-    <div class="page-head problem-page-head">
-      <div class="d-flex flex-column flex-md-row gap-3 align-items-md-end justify-content-between">
-        <div>
-          <h1 class="h3 mb-1">刷题导航</h1>
-          <p class="problem-page-head__desc small mb-0">按平台、难度与关键词定位外链题目（状态由你手动维护）</p>
+    <header class="page-head article-list-head">
+      <div class="article-list-head__inner">
+        <div class="d-flex flex-column flex-lg-row gap-3 gap-lg-4 align-items-lg-end justify-content-lg-between">
+          <div class="article-list-head__intro">
+            <h1 class="h3 mb-1">刷题导航</h1>
+            <p class="article-list-head__desc small mb-0">
+              按平台、难度与关键词定位外链题目（状态由你手动维护）。下方便签与「所有文章」列表筛选方式一致，可快速切换平台。
+            </p>
+          </div>
+
+          <div
+            class="page-toolbar problem-toolbar article-list-toolbar d-flex gap-2 flex-wrap w-100 w-lg-auto justify-content-lg-end align-items-center"
+          >
+            <select
+              v-model="difficulty"
+              class="form-select form-select-sm article-list-toolbar__sort"
+              aria-label="难度"
+              @change="reload"
+            >
+              <option value="">全部难度</option>
+              <option value="EASY">EASY</option>
+              <option value="MEDIUM">MEDIUM</option>
+              <option value="HARD">HARD</option>
+            </select>
+            <input
+              v-model.trim="keyword"
+              class="form-control form-control-sm flex-grow-1 problem-toolbar__input article-list-toolbar__search"
+              type="search"
+              placeholder="搜索题目或摘要…"
+              aria-label="关键词"
+              autocomplete="off"
+              @keydown.enter.prevent="reload"
+            />
+            <button type="button" class="btn btn-problem-search btn-sm" :disabled="loading" @click="reload">
+              <span v-if="loading" class="d-inline-flex align-items-center gap-1">
+                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
+                加载中…
+              </span>
+              <span v-else class="d-inline-flex align-items-center gap-1">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path stroke-linecap="round" d="M20 20l-4.3-4.3" />
+                </svg>
+                搜索
+              </span>
+            </button>
+          </div>
         </div>
 
-        <div class="page-toolbar problem-toolbar d-flex gap-2 flex-wrap w-100 w-md-auto justify-content-md-end align-items-center">
-          <select v-model="platform" class="form-select form-select-sm" style="max-width: 140px" aria-label="平台">
-            <option value="">全部平台</option>
-            <option value="LeetCode">LeetCode</option>
-            <option value="Luogu">洛谷</option>
-            <option value="NowCoder">牛客</option>
-          </select>
-          <select v-model="difficulty" class="form-select form-select-sm" style="max-width: 130px" aria-label="难度">
-            <option value="">全部难度</option>
-            <option value="EASY">EASY</option>
-            <option value="MEDIUM">MEDIUM</option>
-            <option value="HARD">HARD</option>
-          </select>
-          <input
-            v-model.trim="keyword"
-            class="form-control form-control-sm flex-grow-1 problem-toolbar__input"
-            style="min-width: 200px; max-width: 320px"
-            type="search"
-            placeholder="搜索题目或摘要…"
-            aria-label="关键词"
-            autocomplete="off"
-            @keydown.enter.prevent="reload"
-          />
-          <button type="button" class="btn btn-problem-search btn-sm" :disabled="loading" @click="reload">
-            <span v-if="loading" class="d-inline-flex align-items-center gap-1">
-              <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
-              加载中…
-            </span>
-            <span v-else class="d-inline-flex align-items-center gap-1">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <path stroke-linecap="round" d="M20 20l-4.3-4.3" />
-              </svg>
-              搜索
-            </span>
+        <nav class="article-category-chips mt-3" aria-label="刷题平台筛选">
+          <button
+            type="button"
+            class="article-category-chip"
+            :class="{ 'article-category-chip--active': !activePlatform }"
+            :aria-pressed="!activePlatform"
+            @click="selectPlatform('')"
+          >
+            全部平台
           </button>
-        </div>
+          <button
+            v-for="opt in PLATFORM_CHIPS"
+            :key="opt.api"
+            type="button"
+            class="article-category-chip"
+            :class="{ 'article-category-chip--active': activePlatform === opt.api }"
+            :aria-pressed="activePlatform === opt.api"
+            @click="selectPlatform(opt.api)"
+          >
+            {{ opt.label }}
+          </button>
+        </nav>
       </div>
-    </div>
+    </header>
 
     <div v-if="loading" class="text-muted py-5 text-center">加载中…</div>
+
+    <div v-else-if="!list.length" class="article-list-empty blog-content-sheet mt-3" role="status">
+      <p class="mb-1 fw-semibold">暂无符合条件的题目</p>
+      <p class="text-muted small mb-0">
+        <template v-if="activePlatform">
+          当前平台「{{ platformLabel(activePlatform) }}」下没有结果，可点「全部平台」或其它便签重试。
+        </template>
+        <template v-else>请尝试调整难度、关键词或平台筛选。</template>
+      </p>
+    </div>
 
     <div v-else class="blog-content-sheet mt-3">
       <article v-for="p in list" :key="p.id" class="blog-post-preview">
@@ -109,12 +146,34 @@
 
 <script setup lang="ts">
 import { Modal } from 'bootstrap'
-import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
 import Pagination from '@/components/ui/Pagination.vue'
 import { difficultyBadgeClass } from '@/utils/difficulty'
+
+/** 与接口 query `platform` 一致，展示名与文章便签同为「可点选」形态 */
+const PLATFORM_CHIPS = [
+  { api: 'LeetCode', label: 'LeetCode' },
+  { api: 'Luogu', label: '洛谷' },
+  { api: 'NowCoder', label: '牛客' },
+] as const
+
+const route = useRoute()
+const router = useRouter()
+
+const VALID_PLATFORM = new Set<string>(PLATFORM_CHIPS.map((x) => x.api))
+
+const activePlatform = computed(() => {
+  const raw = route.query.platform
+  const c = Array.isArray(raw) ? raw[0] : raw
+  return typeof c === 'string' && VALID_PLATFORM.has(c) ? c : ''
+})
+
+function platformLabel(api: string) {
+  return PLATFORM_CHIPS.find((x) => x.api === api)?.label ?? api
+}
 
 interface ApiWrap<T> {
   code: number
@@ -146,12 +205,10 @@ const page = ref(1)
 const pageSize = ref(6)
 const total = ref(0)
 
-const platform = ref('')
 const difficulty = ref('')
 const keyword = ref('')
 
 const auth = useAuthStore()
-const router = useRouter()
 const loginModalEl = ref<HTMLElement | null>(null)
 const pendingProblemPath = ref<string | null>(null)
 
@@ -179,7 +236,7 @@ async function load() {
       params: {
         page: page.value,
         pageSize: pageSize.value,
-        platform: platform.value || undefined,
+        platform: activePlatform.value || undefined,
         difficulty: difficulty.value || undefined,
         keyword: keyword.value || undefined,
       },
@@ -190,6 +247,20 @@ async function load() {
     loading.value = false
   }
 }
+
+function selectPlatform(api: '' | (typeof PLATFORM_CHIPS)[number]['api']) {
+  const nextQuery = api ? { platform: api } : {}
+  router.replace({ path: route.path, query: nextQuery })
+}
+
+watch(
+  () => activePlatform.value,
+  () => {
+    page.value = 1
+    load()
+  },
+  { immediate: true },
+)
 
 function reload() {
   page.value = 1
@@ -204,6 +275,4 @@ function formatDate(s?: string) {
   if (!s) return ''
   return new Date(s).toLocaleDateString()
 }
-
-onMounted(load)
 </script>

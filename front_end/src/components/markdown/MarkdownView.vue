@@ -1,7 +1,9 @@
 <template>
-  <div class="row g-4">
+  <!-- 后台编辑器等：仅渲染正文，不占双栏目录 -->
+  <div v-if="variant === 'compact'" class="markdown-body markdown-view--compact" v-html="html"></div>
 
-     <!-- 1. 左侧：文章内容 (在大屏幕上占 9 列) -->
+  <div v-else class="row g-4">
+    <!-- 1. 左侧：文章内容 (在大屏幕上占 9 列) -->
     <article class="col-12" :class="headings.length ? 'col-lg-9' : 'col-lg-12'">
       <div class="markdown-body" v-html="html"></div>
     </article>
@@ -31,12 +33,20 @@
 
 <script setup lang="ts">
 import MarkdownIt from 'markdown-it'
+import texmath from 'markdown-it-texmath'
 import hljs from 'highlight.js'
+import katex from 'katex'
+import 'katex/dist/katex.min.css'
 import { computed } from 'vue'
 
-const props = defineProps<{
-  content: string
-}>()
+const props = withDefaults(
+  defineProps<{
+    content: string
+    /** compact：单栏正文，无目录（用于后台预览等） */
+    variant?: 'default' | 'compact'
+  }>(),
+  { variant: 'default' },
+)
 
 function slugify(s: string) {
   return s
@@ -77,6 +87,16 @@ const md = new MarkdownIt({
       const esc = md.utils.escapeHtml(str)
       return `<pre class="code-block"><code class="hljs">${esc}</code></pre>`
     }
+  },
+})
+
+md.use(texmath, {
+  engine: katex,
+  delimiters: 'dollars',
+  katexOptions: {
+    throwOnError: false,
+    strict: 'ignore',
+    trust: false,
   },
 })
 

@@ -57,6 +57,16 @@ const router = createRouter({
       meta: { requiresAuth: true, requiresAdmin: true, adminLayout: true },
       children: [
         { path: '', name: 'adminOverview', component: () => import('@/pages/admin/AdminOverview.vue') },
+        {
+          path: 'articles/published',
+          name: 'adminArticlePublished',
+          component: () => import('@/pages/admin/AdminArticlePublished.vue'),
+        },
+        {
+          path: 'articles/drafts',
+          name: 'adminArticleDrafts',
+          component: () => import('@/pages/admin/AdminArticleDrafts.vue'),
+        },
         { path: 'articles', name: 'adminArticles', component: () => import('@/pages/admin/AdminArticles.vue') },
         { path: 'problems', name: 'adminProblems', component: () => import('@/pages/admin/AdminProblems.vue') },
         { path: 'templates', name: 'adminTemplates', component: () => import('@/pages/admin/AdminTemplates.vue') },

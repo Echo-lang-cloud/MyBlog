@@ -47,10 +47,12 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
     @Query("""
             SELECT a FROM Article a
             WHERE (:keyword IS NULL OR LOWER(a.title) LIKE LOWER(CONCAT('%', :keyword, '%')))
+              AND (:published IS NULL OR a.isPublished = :published)
             ORDER BY a.createdAt DESC
             """)
     Page<Article> searchAdmin(
             @Param("keyword") String keyword,
+            @Param("published") Boolean published,
             Pageable pageable
     );
 }

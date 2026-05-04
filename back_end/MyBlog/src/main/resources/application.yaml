@@ -18,11 +18,17 @@ spring:
       hibernate:
         format_sql: true
 
-  # 启动时自动初始化建表 + 测试数据
+  # 启动时自动初始化建表 + 测试数据（脚本在仓库根目录 doc/init.sql）
+  # 默认相对 JVM 工作目录：请在 back_end/MyBlog 下启动，或设置 MYBLOG_INIT_SQL 为绝对路径 file:/...
   sql:
     init:
       mode: always
-      schema-locations: classpath:db/init.sql
+      schema-locations: ${MYBLOG_INIT_SQL:file:../../doc/init.sql}
+
+  servlet:
+    multipart:
+      max-file-size: 512KB
+      max-request-size: 512KB
 
 server:
   port: 8080
@@ -30,6 +36,9 @@ server:
 myblog:
   cors:
     allowedOrigins: http://localhost:5173
+  upload:
+    # 头像等用户上传文件目录（相对运行目录；生产建议改为绝对路径）
+    dir: ${MYBLOG_UPLOAD_DIR:uploads}
   jwt:
     # 生产环境务必使用更强的随机密钥
     secret: ${JWT_SECRET:change-me-change-me-change-me-change-me-change-me}

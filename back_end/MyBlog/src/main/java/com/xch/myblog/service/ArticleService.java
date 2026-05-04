@@ -7,6 +7,7 @@ import com.xch.myblog.repository.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 
@@ -37,6 +38,11 @@ public class ArticleService {
         return listPublic(category, subCategory, keyword, sort, pageable).map(a -> toDto(a, false));
     }
 
+    /**
+     * 需在单事务内完成：open-in-view=false 时，若仅依赖 Repository 默认短事务，
+     * 返回后再访问 @Lob content 可能触发 LazyInitializationException（客户端表现为 500）。
+     */
+    @Transactional
     public ArticleDto getPublicDetail(Long id) {
         Article a = articleRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(2001, "文章不存在"));
@@ -47,10 +53,11 @@ public class ArticleService {
         return toDto(a, true);
     }
 
+    @Transactional(readOnly = true)
     public ArticleDto getAdminDetail(Long id) {
         Article a = articleRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(2001, "文章不存在"));
-        return toDto(a, false);
+        return toDto(a, true);
     }
 
     public ArticleDto create(Long authorId, ArticleCreateRequest req) {
@@ -84,12 +91,12 @@ public class ArticleService {
         articleRepository.deleteById(id);
     }
 
-    public Page<Article> listAdmin(String keyword, Pageable pageable) {
-        return articleRepository.searchAdmin(keyword, pageable);
+    public Page<Article> listAdmin(String keyword, Boolean published, Pageable pageable) {
+        return articleRepository.searchAdmin(keyword, published, pageable);
     }
 
-    public Page<ArticleDto> listAdminDto(String keyword, Pageable pageable) {
-        return listAdmin(keyword, pageable).map(a -> toDto(a, false));
+    public Page<ArticleDto> listAdminDto(String keyword, Boolean published, Pageable pageable) {
+        return listAdmin(keyword, published, pageable).map(a -> toDto(a, false));
     }
 
     public void markRead(Long userId, Long articleId) {
