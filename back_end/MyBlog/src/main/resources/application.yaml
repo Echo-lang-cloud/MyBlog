@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: MyBlog
+
+  # 默认开发配置：请确保本机已安装 MySQL，并创建数据库 myblog
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DB:myblog1}?useSSL=false&serverTimezone=Asia%2FShanghai
+    username: ${MYSQL_USERNAME:root}
+    # 不要硬编码默认密码：如果你 MySQL 的 root 密码不是 root，会导致启动失败
+    # 你可以在运行前设置环境变量 MYSQL_PASSWORD（推荐方式）
+    # 这里给一个默认值：你提供的 root 登录密码是 123456789
+    password: ${MYSQL_PASSWORD:123456789}
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  # 启动时自动初始化建表 + 测试数据
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/init.sql
+
+server:
+  port: 8080
+
+myblog:
+  cors:
+    allowedOrigins: http://localhost:5173
+  jwt:
+    # 生产环境务必使用更强的随机密钥
+    secret: ${JWT_SECRET:change-me-change-me-change-me-change-me-change-me}
+    expiresSeconds: 7200
